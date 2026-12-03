@@ -146,6 +146,19 @@ details{margin-top:6px}summary{cursor:pointer;font-weight:700;padding:10px 0;col
 .tag{justify-self:start;font-size:12px;font-weight:800;padding:3px 10px;border-radius:12px;color:#1b1a17}
 .tag.film{background:#ffb3ab}.tag.series{background:#b9ccff}.tag.book{background:var(--sun)}
 .cact{display:flex;gap:6px;flex-wrap:wrap}
+.ch{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:start}
+.ch>div{display:grid;gap:6px;justify-items:start}
+.cv{width:72px;height:104px;object-fit:cover;border-radius:8px;background:var(--line);display:block}
+.cv.ph{display:grid;place-items:center;font:700 26px Unbounded,system-ui,sans-serif;color:#1b1a17}
+.cv.ph.film{background:#ffb3ab}.cv.ph.series{background:#b9ccff}.cv.ph.book{background:var(--sun)}
+.card p.an{color:var(--ink);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+.card p.an.open{display:block}
+.form.f5{grid-template-columns:minmax(0,1fr) 9em minmax(0,1fr) auto auto}
+.res{display:grid;gap:8px;margin-bottom:12px}
+.ri{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;text-align:left;background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:10px;cursor:pointer}
+.ri:hover{border-color:var(--coral)}
+.ri .cv{width:56px;height:80px}
+.ri b{display:block}.ri small{display:block;color:var(--mute);font-size:13px;line-height:1.4}
 .cact .btn{height:40px;font-size:14px}
 .cf{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
 .cf .seg{margin-left:0}
@@ -244,7 +257,7 @@ const nid=()=>'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const dl=k=>{const d=dOf(k);return d.getDate()+' '+MG[d.getMonth()]};
 const okDate=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)?v:'';
 function cleanTasks(a){return (Array.isArray(a)?a:[]).filter(x=>x&&x.id&&typeof x.title==='string').map(x=>({id:String(x.id),title:x.title.slice(0,200),term:x.term==='long'?'long':'short',due:okDate(x.due),done:!!x.done,doneAt:okDate(x.doneAt),prog:Math.min(100,Math.max(0,+x.prog||0))}))}
-function cleanLists(a){return (Array.isArray(a)?a:[]).filter(x=>x&&x.id&&typeof x.title==='string').map(x=>({id:String(x.id),title:x.title.slice(0,200),type:LT[x.type]?x.type:'film',note:typeof x.note==='string'?x.note.slice(0,300):'',added:okDate(x.added),done:!!x.done,doneAt:okDate(x.doneAt)}))}
+function cleanLists(a){return (Array.isArray(a)?a:[]).filter(x=>x&&x.id&&typeof x.title==='string').map(x=>({id:String(x.id),title:x.title.slice(0,200),type:LT[x.type]?x.type:'film',note:typeof x.note==='string'?x.note.slice(0,300):'',added:okDate(x.added),done:!!x.done,doneAt:okDate(x.doneAt),cover:typeof x.cover==='string'&&/^https:\/\//.test(x.cover)?x.cover.slice(0,600):'',info:typeof x.info==='string'?x.info.slice(0,200):'',annot:typeof x.annot==='string'?x.annot.slice(0,1500):''}))}
 let col=null,mode='wait';
 const last={},timers={},chain={},pend={};
 
@@ -475,12 +488,34 @@ function renderTasks(){
  ${dn.length?`<details><summary>Выполнено (${dn.length})</summary>${dn.map(taskRow).join('')}</details>`:''}`}
 
 /* ---------- watch & read lists ---------- */
-function card(x){const L=LT[x.type];return `<div class="card${S.pick===x.id?' pick':''}" data-item="${esc(x.id)}"><span class="tag ${x.type}">${L[0]}</span><h3>${esc(x.title)}</h3>${x.note?`<p>${esc(x.note)}</p>`:''}<p>${x.done?(x.doneAt?L[2].toLowerCase()+' '+dl(x.doneAt):L[2].toLowerCase()):(x.added?'добавлено '+dl(x.added):'')}</p><div class="cact">${x.done?`<button class="btn" data-a="lback">Вернуть в список</button>`:`<button class="btn dark" data-a="ldone">✓ ${L[2]}</button>`}<button class="sm del${sure===x.id?' sure':''}" data-a="ldel" aria-label="Удалить">${sure===x.id?'Удалить?':'✕'}</button></div></div>`}
+const PH=t=>`<div class="cv ph ${t}">${LT[t][0][0]}</div>`;
+const IMG=(u,t)=>u?`<img class="cv" src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'cv ph ${t}',textContent:'${LT[t][0][0]}'}))">`:PH(t);
+function card(x){const L=LT[x.type];return `<div class="card${S.pick===x.id?' pick':''}" data-item="${esc(x.id)}"><div class="ch">${IMG(x.cover,x.type)}<div><span class="tag ${x.type}">${L[0]}</span><h3>${esc(x.title)}</h3>${x.info?`<p>${esc(x.info)}</p>`:''}</div></div>${x.annot?`<p class="an" title="Нажмите, чтобы развернуть">${esc(x.annot)}</p>`:''}${x.note?`<p><b>Заметка:</b> ${esc(x.note)}</p>`:''}<p>${x.done?(x.doneAt?L[2].toLowerCase()+' '+dl(x.doneAt):L[2].toLowerCase()):(x.added?'добавлено '+dl(x.added):'')}</p><div class="cact">${x.done?`<button class="btn" data-a="lback">Вернуть в список</button>`:`<button class="btn dark" data-a="ldone">✓ ${L[2]}</button>`}${!x.done&&!x.annot&&!x.cover?'<button class="btn" data-a="lfind">Найти описание</button>':''}<button class="sm del${sure===x.id?' sure':''}" data-a="ldel" aria-label="Удалить">${sure===x.id?'Удалить?':'✕'}</button></div></div>`}
+/* ---------- search on the internet ---------- */
+const strip=v=>String(v||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
+const toHttps=u=>typeof u==='string'&&/^https?:\/\//.test(u)?u.replace(/^http:/,'https:'):'';
+async function findBooks(q){const r=await fetch('https://openlibrary.org/search.json?limit=6&fields=title,author_name,first_publish_year,cover_i&q='+encodeURIComponent(q));if(!r.ok)return [];const j=await r.json();
+ return (j.docs||[]).map(v=>({title:strip(v.title),info:[(v.author_name||[]).slice(0,2).join(', '),v.first_publish_year||''].filter(Boolean).join(' · '),annot:'',cover:v.cover_i>0?'https://covers.openlibrary.org/b/id/'+Math.floor(v.cover_i)+'-M.jpg':''})).filter(x=>x.title)}
+async function findWiki(q,type){const W='https://ru.wikipedia.org/w/api.php?format=json&origin=*&',hint={film:'фильм',series:'телесериал',book:'книга'}[type];
+ const s=await (await fetch(W+'action=query&list=search&srlimit=6&srsearch='+encodeURIComponent(q+' '+hint))).json();
+ const ts=((s.query&&s.query.search)||[]).map(x=>x.title);if(!ts.length)return [];
+ const d=await (await fetch(W+'action=query&redirects=1&prop=extracts|pageimages|description&exintro=1&explaintext=1&exlimit=max&piprop=thumbnail&pilicense=any&pithumbsize=320&titles='+encodeURIComponent(ts.join('|')))).json();
+ const pages=Object.values((d.query&&d.query.pages)||{});
+ return ts.map(t=>pages.find(p=>p.title===t)).filter(p=>p&&p.extract).map(p=>({title:p.title.replace(/\s*\([^)]*(фильм|сериал|роман|книга|повесть)[^)]*\)\s*$/i,''),info:strip(p.description),annot:strip(p.extract).slice(0,1500),cover:toHttps(p.thumbnail&&p.thumbnail.source)}))}
+async function findAll(q,type){let r=[];try{r=await findWiki(q,type)}catch(e){}if(type==='book'){let o=[];try{o=await findBooks(q)}catch(e){}r=r.concat(o.slice(0,Math.max(2,6-r.length)))}return r}
+function resHtml(){const R=S.res;if(!R)return '';if(R==='load')return '<p class="sub">Ищу в интернете…</p>';
+ if(R.err)return `<div class="cf"><p class="sub" style="margin:0">${R.err}</p><button class="btn" data-a="rclose" type="button">Закрыть</button></div>`;
+ const it=S.enrich&&S.lists.find(x=>x.id===S.enrich);
+ return `<div class="panel"><h2>${it?'Что подходит для «'+esc(it.title)+'»?':'Выберите, что добавить'}</h2><p class="note">Нажмите на подходящий вариант. Описания и обложки берутся из Википедии${S.resType==='book'?' и Open Library':''}.</p><div class="res">${R.map((r,i)=>`<button class="ri" type="button" data-r="${i}">${IMG(r.cover,S.resType)}<span><b>${esc(r.title)}</b>${r.info?`<small>${esc(r.info)}</small>`:''}<small>${esc(r.annot.slice(0,180))}${r.annot.length>180?'…':''}</small></span></button>`).join('')}</div><button class="btn" data-a="rclose" type="button">Ничего не подходит</button></div>`}
+function showRes(){const el=$('lRes');if(el)el.innerHTML=resHtml()}
+async function runFind(q,type,enrich){S.enrich=enrich||null;S.resType=type;S.res='load';showRes();
+ try{const r=await findAll(q,type);S.res=r.length?r:{err:'Ничего не нашлось. Можно добавить просто по названию или изменить запрос.'}}catch(e){S.res={err:'Не получилось связаться с интернетом. Попробуйте ещё раз.'}}
+ showRes()}
 function renderLists(){
  const f=S.lf,inF=x=>f==='all'||x.type===f;
  const open=S.lists.filter(x=>!x.done&&inF(x)).sort((a,b)=>(a.id===S.pick?-1:b.id===S.pick?1:(b.added||'').localeCompare(a.added||''))),done=S.lists.filter(x=>x.done&&inF(x));
  const cnt=t=>S.lists.filter(x=>!x.done&&(t==='all'||x.type===t)).length;
- $('v-lists').innerHTML=`<form class="form" id="lF"><input id="lTitle" placeholder="Название" aria-label="Название" maxlength="200"><select id="lType" aria-label="Тип"><option value="film">Фильм</option><option value="series">Сериал</option><option value="book">Книга</option></select><input id="lNote" placeholder="Кто посоветовал, где" aria-label="Заметка" maxlength="300"><button class="btn dark">Добавить</button></form>
+ $('v-lists').innerHTML=`<form class="form f5" id="lF"><input id="lTitle" placeholder="Название" aria-label="Название" maxlength="200"><select id="lType" aria-label="Тип"><option value="film">Фильм</option><option value="series">Сериал</option><option value="book">Книга</option></select><input id="lNote" placeholder="Кто посоветовал, где" aria-label="Заметка" maxlength="300"><button class="btn dark" type="button" id="lFind">Найти с обложкой</button><button class="btn">Просто добавить</button></form><div id="lRes">${resHtml()}</div>
  <div class="cf"><div class="seg" role="group" aria-label="Фильтр">${[['all','Всё'],['film','Фильмы'],['series','Сериалы'],['book','Книги']].map(([v,l])=>`<button data-lf="${v}" aria-pressed="${f===v}">${l} ${cnt(v)}</button>`).join('')}</div><button class="btn" id="pick" ${open.length?'':'disabled'}>Выбрать случайно</button></div>
  ${open.length?`<div class="cards">${open.map(card).join('')}</div>`:'<p class="sub">Список ожидания пуст. Добавьте то, что хотите посмотреть или прочитать.</p>'}
  ${done.length?`<details><summary>Уже посмотрела и прочитала (${done.length})</summary><div class="cards">${done.map(card).join('')}</div></details>`:''}`}
@@ -546,13 +581,21 @@ $('v-tasks').addEventListener('click',taskClick);
 $('v-tasks').addEventListener('input',e=>{if(e.target.dataset.a!=='tprog')return;const x=S.tasks.find(t=>t.id===e.target.closest('[data-task]').dataset.task);if(!x)return;x.prog=+e.target.value;e.target.nextElementSibling.textContent=x.prog+'%'});
 $('v-tasks').addEventListener('change',e=>{if(e.target.dataset.a==='tprog')saveTasks()});
 $('v-tasks').addEventListener('submit',e=>{e.preventDefault();const t=$('tTitle').value.trim();if(!t)return;S.tasks.push({id:nid(),title:t.slice(0,200),term:$('tTerm').value==='long'?'long':'short',due:okDate($('tDue').value),done:false,doneAt:'',prog:0});saveTasks();renderTasks();$('tTitle').focus()});
-$('v-lists').addEventListener('submit',e=>{e.preventDefault();const t=$('lTitle').value.trim();if(!t)return;const type=$('lType').value;S.lists.push({id:nid(),title:t.slice(0,200),type:LT[type]?type:'film',note:$('lNote').value.trim().slice(0,300),added:today(),done:false,doneAt:''});saveLists();renderLists();$('lType').value=type;$('lTitle').focus()});
+$('v-lists').addEventListener('submit',e=>{e.preventDefault();const t=$('lTitle').value.trim();if(!t)return;const type=$('lType').value;S.lists.push({id:nid(),title:t.slice(0,200),type:LT[type]?type:'film',note:$('lNote').value.trim().slice(0,300),added:today(),done:false,doneAt:'',cover:'',info:'',annot:''});S.res=null;saveLists();renderLists();$('lType').value=type;$('lTitle').focus()});
 $('v-lists').addEventListener('click',e=>{
  const f=e.target.closest('[data-lf]');if(f){S.lf=f.dataset.lf;S.pick=null;renderLists();return}
+ const an=e.target.closest('p.an');if(an){an.classList.toggle('open');return}
+ if(e.target.closest('#lFind')){const q=$('lTitle').value.trim();if(!q){$('lTitle').focus();return}runFind(q,$('lType').value);return}
+ if(e.target.closest('[data-a="rclose"]')){S.res=null;S.enrich=null;showRes();return}
+ const ri=e.target.closest('[data-r]');if(ri&&Array.isArray(S.res)){const r=S.res[+ri.dataset.r];if(!r)return;
+  if(S.enrich){const x=S.lists.find(i=>i.id===S.enrich);if(x){x.cover=r.cover;x.info=r.info;x.annot=r.annot}}
+  else{const type=LT[S.resType]?S.resType:'film';S.lists.push({id:nid(),title:r.title.slice(0,200),type,note:$('lNote').value.trim().slice(0,300),added:today(),done:false,doneAt:'',cover:r.cover,info:r.info,annot:r.annot})}
+  S.res=null;S.enrich=null;saveLists();renderLists();return}
  if(e.target.closest('#pick')){const o=S.lists.filter(x=>!x.done&&(S.lf==='all'||x.type===S.lf));if(o.length){S.pick=o[Math.floor(Math.random()*o.length)].id;renderLists();scrollTo({top:0})}return}
  const b=e.target.closest('[data-item] button[data-a]');if(!b)return;const id=b.closest('[data-item]').dataset.item,x=S.lists.find(i=>i.id===id);if(!x)return;
  if(b.dataset.a==='ldone'){x.done=true;x.doneAt=today();if(S.pick===id)S.pick=null}
  else if(b.dataset.a==='lback'){x.done=false;x.doneAt=''}
+ else if(b.dataset.a==='lfind'){runFind(x.title,x.type,x.id);$('lRes').scrollIntoView({behavior:'smooth',block:'start'});return}
  else if(b.dataset.a==='ldel'){if(sure!==id){sure=id;renderLists();return}S.lists=S.lists.filter(i=>i.id!==id);sure=null}
  saveLists();renderLists()});
 boot();
