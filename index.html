@@ -398,7 +398,8 @@ function renderStats(){
  const first=Object.keys(S.days).filter(hasData).sort()[0];
  const past=first?ks.filter(k=>k<=t&&k>=first):[];
  const ds=daily(),ws=weekly();
- let tot=0,dn=0;past.forEach(k=>ds.forEach(h=>{tot++;if(isDone(h,k))dn++}));
+ const tot=ks.length*ds.length;let dn=0;past.forEach(k=>ds.forEach(h=>{if(isDone(h,k))dn++}));
+ const pc=p=>{const v=p*100;return (v>0&&v<10?fmtN(v):Math.round(v))+'%'};
  const best=(()=>{const keys=Object.keys(S.days).sort();if(!keys.length)return 0;let b=0,c=0;for(let k=keys[0];k<=t;k=addD(k,1)){if(dayPct(k)>=.8){c++;b=Math.max(b,c)}else c=0}return b})();
  const rs=shiftMon(ym,-(S.span-1))+'-01',re=ks.at(-1)<t?ks.at(-1):t;
  const rk=Object.keys(S.days).filter(k=>k>=rs&&k<=re).sort();
@@ -408,12 +409,12 @@ function renderStats(){
  const am=bp('bpm'),ae=bp('bpe'),avS=avg(am.map(b=>+b.s)),avD=avg(am.filter(b=>b.d>0).map(b=>+b.d));
  const wch=wp.length>1?wp.at(-1)[1]-wp[0][1]:null;
  const figs=[
-  [past.length?Math.round(dn/(tot||1)*100)+'%':'—',first&&first.slice(0,7)===ym?`ежедневных выполнено с ${dl(first)}`:'ежедневных выполнено за месяц'],
+  [tot?pc(dn/tot):'—',`ежедневных за ${MN[mo-1].toLowerCase()}: ${dn} из ${tot}`],
   [best+' '+plural(best,'день','дня','дней'),'лучшая серия (от 80% в день)'],
   [wp.length?fmtN(wp.at(-1)[1])+' кг':'—',wch==null?'вес, последний замер':`вес · ${wch>0?'+':''}${fmtN(wch)} кг за период`],
   [avS?Math.round(avS)+'/'+(avD?Math.round(avD):'—'):'—','давление утром, в среднем'],
   [sp.length?Math.round(avg(sp.map(p=>p[1]))).toLocaleString('ru'):'—','шагов в день, в среднем']];
- const per=S.habits.map(h=>{let p;if(h.per==='day'){p=past.length?past.filter(k=>isDone(h,k)).length/past.length:0}else{const wk=[...new Set(past.map(wStart))];let a=0,b=0;wk.forEach(s=>{b+=h.n||1;a+=Math.min(h.n||1,wCount(h,s))});p=b?a/b:0}return [h,p]});
+ const per=S.habits.map(h=>{const c=past.filter(k=>isDone(h,k)).length;const goal=h.per==='day'?ks.length:Math.max(1,Math.round((h.n||1)*ks.length/7));return [h,Math.min(1,c/goal)]});
  const cell=(h,k)=>{const fu=k>t;const d=!fu&&isDone(h,k);return `<i class="${d?(h.per==='week'?'wk':'d'):''}${fu?' fu':''}${k===t?' td':''}" data-k="${fu?'':k}" title="${+k.slice(8)} ${MG[mo-1]}"></i>`};
  const nums=ks.map((k,i)=>`<i>${(i===0||(i+1)%5===0)?i+1:''}</i>`).join('');
  const gt=rk.filter(k=>hasG(day(k).g));
@@ -424,8 +425,8 @@ function renderStats(){
  <div class="seg" role="group" aria-label="Период графиков">${[[1,'Месяц'],[3,'3 месяца'],[12,'Год']].map(([n,l])=>`<button data-span="${n}" aria-pressed="${S.span===n}">${l}</button>`).join('')}</div></div>
  <div class="figs">${figs.map(([b,s])=>`<div class="fg"><b>${esc(b)}</b><span>${s}</span></div>`).join('')}</div>
  <div class="panel"><h2>Месяц по дням</h2><p class="note">Красный — сделано, синий — недельная задача, рамка — сегодня. Нажмите на клетку, чтобы открыть день.</p>
- <div class="hgw" style="--n:${ks.length}"><div class="hg nums">${nums}</div>${per.map(([h,p])=>`<div class="hl"><span>${esc(h.name)}</span><em>${Math.round(p*100)}%</em></div><div class="hg">${ks.map(k=>cell(h,k)).join('')}</div>`).join('')}</div></div>
- <div class="panel"><h2>Что получается лучше всего</h2><div class="bars">${per.slice().sort((a,b)=>b[1]-a[1]).map(([h,p])=>`<div class="bar"><span>${esc(h.name)}</span><div class="t"><i style="width:${Math.round(p*100)}%"></i></div><b>${Math.round(p*100)}%</b></div>`).join('')}</div></div>
+ <div class="hgw" style="--n:${ks.length}"><div class="hg nums">${nums}</div>${per.map(([h,p])=>`<div class="hl"><span>${esc(h.name)}</span><em>${pc(p)}</em></div><div class="hg">${ks.map(k=>cell(h,k)).join('')}</div>`).join('')}</div></div>
+ <div class="panel"><h2>Что получается лучше всего</h2><div class="bars">${per.slice().sort((a,b)=>b[1]-a[1]).map(([h,p])=>`<div class="bar"><span>${esc(h.name)}</span><div class="t"><i style="width:${Math.round(p*100)}%"></i></div><b>${pc(p)}</b></div>`).join('')}</div></div>
  <div class="two">
   <div class="panel"><h2>Вес, кг</h2><div class="fig"><svg id="cW"></svg></div></div>
   <div class="panel"><h2>Шаги</h2><div class="lgd"><span><i style="background:var(--coral)"></i>10 000 и больше</span><span><i style="background:var(--mute)"></i>меньше</span></div><div class="fig"><svg id="cS"></svg></div></div>
