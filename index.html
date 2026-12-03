@@ -84,7 +84,8 @@ textarea{width:100%;min-height:80px;border:1.5px solid var(--line);border-radius
 .mnav .lbl{font:600 20px Unbounded,system-ui,sans-serif;min-width:8.5em}
 .mnav .ib{border-color:var(--ink);color:var(--ink)}
 .seg{display:inline-flex;border:1.5px solid var(--line);border-radius:22px;overflow:hidden;margin-left:auto}
-.seg button{border:0;background:none;padding:0 14px;height:40px;cursor:pointer;font-weight:700;color:var(--mute)}
+.seg button{border:0;background:none;padding:0 12px;height:40px;cursor:pointer;font-weight:700;color:var(--mute);white-space:nowrap}
+.cf .seg{max-width:100%;overflow-x:auto}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:18px}
 .panel .note{font-size:13px;color:var(--mute);margin:-6px 0 10px}
@@ -339,7 +340,7 @@ $('lForm').addEventListener('submit',async e=>{e.preventDefault();if(!sb)return;
 
 /* ---------- header ---------- */
 function ringSvg(p,big){const r=big?60:14,w=big?14:4,c=big?75:18,L=2*Math.PI*r;
- return `<circle class="trk" cx="${c}" cy="${c}" r="${r}" fill="none" stroke-width="${w}"/><circle class="arc${p>=1?' full':''}" cx="${c}" cy="${c}" r="${r}" fill="none" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${L*p} ${L}" transform="rotate(-90 ${c} ${c})"/>`}
+ return `<circle class="trk" cx="${c}" cy="${c}" r="${r}" fill="none" stroke-width="${w}"/>${p>0?'':'<!--'}<circle class="arc${p>=1?' full':''}" cx="${c}" cy="${c}" r="${r}" fill="none" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${L*p} ${L}" transform="rotate(-90 ${c} ${c})"/>${p>0?'':'-->'}`}
 function renderHead(){
  const k=S.cur,t=today(),d=dOf(k);
  $('dlabel').textContent=(k===t?'Сегодня, ':WL[wdi(k)]+', ')+d.getDate()+' '+MG[d.getMonth()];
