@@ -212,6 +212,8 @@ th{color:var(--mute);font-weight:700}
 .cact .lnk{background:none;border:0;color:var(--blue);font-weight:700;cursor:pointer;padding:0 6px;min-height:40px;font-size:14px}
 @media(max-width:600px){.ef{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ef>:first-child{grid-column:1/-1}}
 svg text.vl{font-size:11px;font-weight:700}
+.bpt b.hi{color:var(--coral)}
+.bpt tfoot th{text-align:right;color:var(--ink)}.bpt tfoot th:first-child{text-align:left}
 svg text.un{font-size:12px;font-weight:700}
 .prog input{flex:1;accent-color:var(--coral);height:28px}
 .prog b{width:3em;text-align:right;font-variant-numeric:tabular-nums}
@@ -526,6 +528,9 @@ function renderStats(){
  const wp=rk.filter(k=>day(k).w>0).map(k=>[dnum(k),+day(k).w]);
  const bp=f=>rk.filter(k=>day(k)[f]&&day(k)[f].s>0).map(k=>day(k)[f]);
  const sp=rk.filter(k=>day(k).steps>0).map(k=>[dnum(k),+day(k).steps]);
+ const bpC=b=>{if(!b||!(b.s>0))return '—';const hi=b.s>=140||b.d>=90;const t=Math.round(b.s)+(b.d>0?'/'+Math.round(b.d):'');return hi?`<b class="hi">${t}</b>`:t};
+ const bpRows=rk.filter(k=>(day(k).bpm&&day(k).bpm.s>0)||(day(k).bpe&&day(k).bpe.s>0)).reverse().map(k=>{const d=day(k);return `<tr><td>${+k.slice(8)} ${MS[+k.slice(5,7)-1]}</td><td>${bpC(d.bpm)}</td><td>${d.bpm&&d.bpm.p>0?Math.round(d.bpm.p):'—'}</td><td>${bpC(d.bpe)}</td><td>${d.bpe&&d.bpe.p>0?Math.round(d.bpe.p):'—'}</td></tr>`});
+ const bpAvg=a=>a.length?Math.round(avg(a.map(b=>+b.s)))+'/'+(a.some(b=>b.d>0)?Math.round(avg(a.filter(b=>b.d>0).map(b=>+b.d))):'—'):'—',pAvg=a=>{const p=a.filter(b=>b.p>0);return p.length?Math.round(avg(p.map(b=>+b.p))):'—'};
  const am=bp('bpm'),ae=bp('bpe'),avS=avg(am.map(b=>+b.s)),avD=avg(am.filter(b=>b.d>0).map(b=>+b.d));
  const wch=wp.length>1?wp.at(-1)[1]-wp[0][1]:null;
  const figs=[
@@ -551,8 +556,7 @@ function renderStats(){
   <div class="panel"><h2>Вес, кг</h2><div class="fig"><svg id="cW"></svg></div></div>
   <div class="panel"><h2>Шаги</h2><div class="lgd"><span><i style="background:var(--coral)"></i>10 000 и больше</span><span><i style="background:var(--mute)"></i>меньше</span></div><div class="fig"><svg id="cS"></svg></div></div>
  </div>
- <div class="panel"><h2>Давление</h2><div class="lgd"><span><i style="background:var(--coral)"></i>утро, верхнее</span><span><i style="background:var(--blue)"></i>утро, нижнее</span><span><i style="border:2px solid var(--coral)"></i>вечер, верхнее</span><span><i style="border:2px solid var(--blue)"></i>вечер, нижнее</span><span>пунктир — 120 и 80</span></div><div class="fig"><svg id="cP"></svg></div>
- <p class="note" style="margin:10px 0 0">Вечером в среднем: ${ae.length?Math.round(avg(ae.map(b=>+b.s)))+'/'+Math.round(avg(ae.filter(b=>b.d>0).map(b=>+b.d))||0):'нет записей'}. Записей за период: утро ${am.length}, вечер ${ae.length}.</p></div>
+ <div class="panel"><h2>Давление</h2><p class="note">За выбранный период, новые записи сверху. Красным — 140/90 и выше.</p>${bpRows.length?`<div class="scroll"><table class="bpt"><thead><tr><th>Дата</th><th>Утро</th><th>Пульс</th><th>Вечер</th><th>Пульс</th></tr></thead><tbody>${bpRows.join('')}</tbody><tfoot><tr><th>В среднем</th><th>${bpAvg(am)}</th><th>${pAvg(am)}</th><th>${bpAvg(ae)}</th><th>${pAvg(ae)}</th></tr></tfoot></table></div>`:'<p class="sub" style="margin:0">Пока нет записей давления за этот период.</p>'}</div>
  <div class="panel"><h2>Обхваты, см</h2>${gt.length?`<div class="scroll"><table><thead><tr><th>Дата</th>${GF.map(([,l])=>`<th>${l}</th>`).join('')}</tr></thead><tbody>${gRows}</tbody><tfoot>${gDiff}</tfoot></table></div>`:'<p class="note" style="margin:0">Пока нет замеров за этот период. Их можно внести на вкладке «День», в строке «Замер обхватов».</p>'}</div>
  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn dark" id="csv">Скопировать замеры (CSV)</button><span class="sub" id="csvMsg"></span></div>
  <textarea id="csvBox" hidden readonly></textarea>`;
@@ -562,7 +566,6 @@ function renderStats(){
  const set=(id,o)=>{const el=$(id);const f=()=>chart(el,o);draws.set(el,f);ro.observe(el);f()};
  set('cW',{x0,x1,unit:'кг',series:[{pts:wp,color:'var(--blue)',line:true,lab:'above',fmt:fmtN}],empty:'Пока нет записей веса'});
  set('cS',{x0,x1,bar:true,zero:true,unit:'шагов в день',refs:[10000],refLabels:['10k'],series:[{pts:sp,color:'var(--mute)',color2:'var(--coral)',lab:'above',lc:'var(--ink)',fmt:v=>v>=1000?fmtN(Math.round(v/100)/10)+'k':String(v)}],empty:'Пока нет записей шагов'});
- set('cP',{x0,x1,unit:'мм рт. ст.',refs:[120,80],refLabels:['120','80'],series:[{pts:pv('bpm','s'),color:'var(--coral)',lab:'above',fmt:v=>String(Math.round(v))},{pts:pv('bpm','d'),color:'var(--blue)',lab:'below',fmt:v=>String(Math.round(v))},{pts:pv('bpe','s'),color:'var(--coral)',hollow:true},{pts:pv('bpe','d'),color:'var(--blue)',hollow:true}],empty:'Пока нет записей давления'});
 }
 function csvText(){const rows=[['Дата','Вес','Утро верх','Утро низ','Утро пульс','Вечер верх','Вечер низ','Вечер пульс','Шаги',...GF.map(g=>g[1])]];
  Object.keys(S.days).sort().forEach(k=>{const d=day(k),a=d.bpm||{},b=d.bpe||{},g=d.g||{};const r=[k,d.w,a.s,a.d,a.p,b.s,b.d,b.p,d.steps,...GF.map(([f])=>g[f])];if(r.slice(1).some(v=>v!=null&&v!==''))rows.push(r.map(v=>v==null?'':String(v)))});
